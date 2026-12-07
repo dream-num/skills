@@ -15,6 +15,7 @@ existing codebase points at one of these, say so and use the replacement.
 | Legacy hook-style Facade event registration | Replaced | `addEvent()` |
 | UMD builds of presets | Gone | ESM through a bundler or CDN module imports |
 | Docs Quick Insert, Live Share | Removed | None |
+| `@univerjs-labs/binding-engine`, `@univerjs-labs/html-view`, `@univerjs-labs/html-view-renderer` (including `/render` and `/vite`) | Superseded Labs packages and removed subpaths | Open-source `dream-num/univerkit`: `@univerkit/binding-engine`, `@univerkit/html-view`, and `@univerkit/html-view-renderer` (root entrypoint, `renderHtmlView`) |
 | `dream-num/univer-presets`, `univer-doc-start-kit`, `univer-plugins`, `univer-examples`, `univer-sdk-skills` | Stale snapshots of older releases | `dream-num/univer-collaboration-examples` (Server SDK), `dream-num/univer-cli-examples` (AI SDK), and `dream-num/univer` `presets/` for preset source |
 | Printing or export limits recalled from older docs | No longer documented | Build without a license and treat limits as unspecified |
 
