@@ -2,64 +2,61 @@
 
 Plain HTML/CSS/JS pages bound to live Univer Sheet data through `data-univer-*` attributes. The page
 runs in a sandboxed iframe; a host application connects it to a Server SDK collaboration backend.
-Labs scope: young and expected to change. Pin exact versions and re-read the package READMEs after
-every upgrade.
+Maintained in the open-source [`dream-num/univerkit`](https://github.com/dream-num/univerkit)
+repository (Apache-2.0; packages that depend on Univer Pro follow the Univer license terms). Pin
+exact versions and re-read the installed package READMEs after upgrading.
 
 ## Packages
 
 | Package | Role |
 | --- | --- |
-| `@univerjs-labs/html-view` | Parser and validator. Returns normalized HTML plus binding metadata. Runs in Node or a browser; executes nothing |
-| `@univerjs-labs/html-view-renderer` | Browser-only. Root entry: `createBindingHost`, `createHtmlViewDocument`, `mountHtmlView`. `/runtime` is the in-iframe bootstrap, bundled by the `/vite` plugin (`htmlViewRuntime`) |
-| `@univerjs-labs/binding-engine` | Headless engine, one instance per Sheet Unit: reads, writes, subscriptions, collaboration lifecycle |
+| `@univerkit/html-view` | Parser and validator (`parseHtmlView`, `getHtmlViewUnitIds`, `parseCellReference`, `parseRangeReference`, `isHtmlViewFilename`). Runs in Node or a browser; executes nothing |
+| `@univerkit/html-view-renderer` | Browser-only, root entrypoint only (`renderHtmlView`, plus lower-level `createBindingHost`, `createHtmlViewDocument`, `mountHtmlView`). Embeds the in-iframe runtime automatically — no Vite plugin, virtual module, or `/render` subpath |
+| `@univerkit/binding-engine` | Headless engine, one instance per Sheet Unit: reads, writes, subscriptions, `insertRowsWithValues`, collaboration lifecycle |
 
-All three share one exact version, independent of the Univer packages: at `rc` they are on their
-own pre-release line and accept Univer peers through a `^1.0.0-0` range, so install the latest
-Univer versions beside them. Add the `.npmrc` line and pick the tag as described in
-[versions-and-license.md](versions-and-license.md). The engine also needs
-`@univerjs-pro/collaboration-client`, `@univerjs-pro/collaboration-client-ui` and
-`@univerjs-pro/license` (a required peer; configuring a key is optional), at the same version as your
-other `@univerjs-pro/*` packages. The page runtime is bundled with Vite (an optional peer needed for
-`/vite`); there is no CDN or plain-script build.
-
-**The API differs between tags.** This file documents the `rc` tag. Builds tagged `dev` add
-`renderHtmlView` at `/render`, `*ById` subscriptions, `insertRowsWithValues`, `data-univer-*-subscribe` attributes and an Inspector. Before using any of
-them, read the installed package's `README.md` and `docs/` and check its `exports`; `npm view`
-can print nothing for this registry, so use the install itself or fetch the metadata with `curl`.
+All three share one exact version, independent of the Univer release group, and accept Univer peers
+through their declared `peerDependencies` range. Install the latest matching Univer versions beside
+them; for registry setup and tag selection, see [versions-and-license.md](versions-and-license.md).
+Browser hosts also install `@univerjs-pro/collaboration-client`, `@univerjs-pro/collaboration-client-ui`
+(for `BrowserCollaborationSocketService`), and `@univerjs-pro/license` (a required peer; configuring
+a key is optional), pinned to your application's Univer SDK version.
 
 ```bash
-npm install --save-exact @univerjs-labs/binding-engine@<tag> @univerjs-labs/html-view@<tag> @univerjs-labs/html-view-renderer@<tag>
+npm install --save-exact @univerkit/binding-engine@<tag> @univerkit/html-view@<tag> @univerkit/html-view-renderer@<tag>
 ```
 
-Run generated or user-edited HTML through `parseHtmlView` from `html-view` first; it rejects
-invalid references and unsupported controls, and `getHtmlViewUnitIds()` lists the declared Units.
+Run generated or user-edited HTML through `parseHtmlView` from `@univerkit/html-view` first; it
+rejects invalid references and unsupported controls, and `getHtmlViewUnitIds()` lists the declared
+Units.
 
 ## Architecture
 
 - Needs a [Server SDK](server-sdk.md) collaboration backend (snapshot, changeset, WebSocket,
   session-ticket and authz routes). Create the Unit with `createUnitFromData()` on the server and
-  follow `quick-start` and `permissions` there; this SDK does not provide the backend. A page opened as a plain file does nothing:
-  `window.univerBinding` exists only inside a rendered view.
+  follow `quick-start` and `permissions` there; this SDK does not provide the backend. A page opened
+  as a plain file does nothing: `window.univerBinding` exists only inside a rendered view.
 - The iframe never holds an engine or credentials. Calls cross a message channel to the host, which
   owns one engine per Unit.
 - A UI Sheet editor (Facade UI extensions are global to a JS environment) and the headless engine
-  must run in separate JS environments, for example separate pages.
+  must run in separate JS environments, for example separate pages or iframes.
 - Formula results converge through the collaboration service, so other editors see them too.
 
 ## Binding syntax
 
-Reference: `unitId:sheetId:A1`. Wrap each id in `encodeURIComponent` and escape HTML attribute
-characters. Ids are case sensitive and are stable ids, not tab names. Coordinates are fixed: B7 is
-row 6, column 1. No `$A$1`.
+Cell reference: `unitId:sheetId:A1`. Range reference: `unitId:sheetId:A1:B10` (inclusive, ordered;
+a single-cell range is `A1:A1`). Encode each id separately with `encodeURIComponent` and escape HTML
+attribute characters. Ids are case sensitive and are stable ids, not tab names. Coordinates are
+fixed: `B7` is zero-based row 6, column 1. No `$A$1`.
 
 | Attribute | Direction | Behavior |
 | --- | --- | --- |
 | `data-univer-cell-text` | cell to element | Replaces `textContent`; `null` becomes empty. Use a dedicated leaf element |
 | `data-univer-cell-model` | cell and control | Form control synced both ways; valid edits are written back |
+| `data-univer-cell-subscribe` | cell to callback | Declares a cell subscription for `subscribeCellById(elementId, cb)` |
+| `data-univer-range-subscribe` | range to callback | Declares a rectangular-range subscription for `subscribeRangeById(elementId, cb)` |
 
-Ranges and charts have no attribute at `rc`: subscribe from page JavaScript (below). One binding
-attribute per element; no nesting inside a text binding; none on metadata, `script`, `style` or void
-elements.
+One binding attribute per element; no nesting inside a text binding; none on metadata, `script`,
+`style`, or void elements.
 
 `cell-model` controls:
 
@@ -72,9 +69,9 @@ elements.
 
 Controls start disabled until data arrives. An empty number field stays a draft; it never writes
 zero or clears the cell. Remote updates do not overwrite an active draft. Native `min`, `max`,
-`step`, `disabled` and `readonly` are honored.
+`step`, `disabled`, and `readonly` are honored.
 
-Minimal page (ids illustrative; B2 numeric, B5 a formula):
+Minimal page (ids illustrative; `B2` numeric, `B5` a formula):
 
 ```html
 <!doctype html>
@@ -83,11 +80,10 @@ Minimal page (ids illustrative; B2 numeric, B5 a formula):
   <label>Income <input type="number" min="0" step="1"
     data-univer-cell-model="my-book:my-sheet:B2"></label>
   <p>Balance: <span data-univer-cell-text="my-book:my-sheet:B5">Loading...</span></p>
-  <pre id="rows"></pre>
+  <pre id="rows" data-univer-range-subscribe="my-book:my-sheet:A2:C4"></pre>
   <script>
-    window.univerBinding.subscribeRange(
-      { unitId: "my-book", sheetId: "my-sheet",
-        range: { startRow: 1, endRow: 3, startColumn: 0, endColumn: 2 } },
+    window.univerBinding.subscribeRangeById(
+      "rows",
       ({ value }) => { document.getElementById("rows").textContent = JSON.stringify(value); },
     ).catch(console.error);
   </script>
@@ -96,124 +92,124 @@ Minimal page (ids illustrative; B2 numeric, B5 a formula):
 
 ## `window.univerBinding`
 
-Created before author scripts run (type `BindingEngineClient`). Every method returns a promise;
-invalid references, authorization failures and failed loads reject.
+Created before author scripts run (type `BindingEngineClient` from `@univerkit/html-view-renderer`).
+Every method returns a promise; invalid references, authorization failures, and failed loads reject.
 
 | Method | Notes |
 | --- | --- |
-| `subscribeCell(ref, cb)` / `subscribeRange(ref, cb)` | Delivers the current state before the promise resolves, then changes. Resolves to a disposable |
+| `subscribeCellById(elementId, cb)` / `subscribeRangeById(elementId, cb)` | Binds a callback to an element carrying `data-univer-*-subscribe`. Delivers current state before resolving to a disposable, then updates on value changes |
 | `getCellState(ref)` / `getRangeState(ref)` | One-shot reads for button handlers and validation |
 | `setCellValue(ref, value)` | Scalar write; resolves when the local write is issued |
+| `insertRowsWithValues(params)` | Inserts rows and fills values in one operation |
 | `getCollaborationStatus(unitId)` / `subscribeCollaborationStatus(unitId, cb)` | Sync state |
 | `flush()` | Submits control drafts, drains writes, waits for server acknowledgement |
 
-References use raw (unencoded) ids and zero-based indexes:
-`{ unitId, sheetId, row, col }` for a cell and
-`{ unitId, sheetId, range: { startRow, endRow, startColumn, endColumn } }` for a range (inclusive).
-A cell state is `{ value }`; a range state is `{ value }` holding a 2D array. `value` is a string,
-number, boolean or `null`. Formulas read as their calculated result; empty and missing cells read
-`null`.
+JavaScript references use raw (unencoded) ids and zero-based indexes: `{ unitId, sheetId, row, col }`
+for a cell and `{ unitId, sheetId, range: { startRow, endRow, startColumn, endColumn } }` for a
+range (inclusive). Cell state is `{ value }`; range state is `{ value }` holding a 2D array. `value`
+is a string, number, boolean, or `null`. Formulas read as their calculated result; empty and missing
+cells read `null`.
 
-Writes are scalar only: string, finite number or boolean. Strings stay literal (`"=SUM(A1)"` is
+Writes are scalar only: string, finite number, or boolean. Strings stay literal (`"=SUM(A1)"` is
 text, not a formula), `null` is rejected so a cell cannot be cleared, and a write replaces any
 existing formula or rich text. Dispose subscriptions on `pagehide`; the runtime also cancels the
 rest when the page closes.
 
 ## Host side
 
-Bundle the page runtime with Vite, then create one iframe, one connection id and one host per page
-load.
+Import `renderHtmlView` from the root `@univerkit/html-view-renderer` entrypoint. The SDK embeds the
+iframe runtime and manages the handshake, Shadow DOM container, messaging, Engine lifecycle, and
+built-in binding Inspector.
 
 ```ts
-// vite.config.ts
-import { defineConfig } from "vite";
-import { htmlViewRuntime } from "@univerjs-labs/html-view-renderer/vite";
-export default defineConfig({ plugins: [htmlViewRuntime()] });
+import { BindingEngine } from "@univerkit/binding-engine";
+import { renderHtmlView } from "@univerkit/html-view-renderer";
+import { BrowserCollaborationSocketService } from "@univerjs-pro/collaboration-client-ui";
 
-// env.d.ts
-declare module "virtual:html-view-runtime" { const runtime: string; export default runtime; }
-```
-
-```ts
-import { BindingEngine } from "@univerjs-labs/binding-engine";
-import { parseHtmlView } from "@univerjs-labs/html-view";
-import { createBindingHost, createHtmlViewDocument } from "@univerjs-labs/html-view-renderer";
-import runtime from "virtual:html-view-runtime";
-
-const connectionId = crypto.randomUUID();
-const iframe = document.createElement("iframe");
-iframe.setAttribute("sandbox", "allow-scripts");   // never add allow-same-origin
-iframe.referrerPolicy = "no-referrer";
-let host: ReturnType<typeof createBindingHost> | undefined;
-
-window.addEventListener("message", (event) => {
-  if (event.source !== iframe.contentWindow || event.origin !== "null" ||
-      event.data?.type !== "univer-html-view-connect" ||
-      event.data.token !== connectionId || !event.ports[0]) return;
-  if (host) { event.ports[0].close(); return; }
-  host = createBindingHost(event.ports[0], {
-    async loadEngine(unitId, signal) {
-      await authorizeUnit(unitId, signal);          // yours: application access check
+const view = renderHtmlView({
+  container,
+  html,
+  locale: "en-US", // optional: "en-US" | "zh-CN"
+  policy: {
+    allowedOrigins: [], // external origins for scripts/styles/fetch
+    mediaSources: [],   // optional image/audio/video URLs or path prefixes
+  },
+  async loadEngine(unitId, signal) {
+    await authorizeUnit(unitId, signal); // yours: application access check
+    signal.throwIfAborted();
+    const engine = new BindingEngine({
+      unitId,
+      collaborationClientConfig: {
+        socketService: BrowserCollaborationSocketService,
+        snapshotServerUrl: "/universer-api/snapshot",
+        collabSubmitChangesetUrl: "/universer-api/comb",
+        collabWebSocketUrl: `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/universer-api/comb/connect`,
+        wsSessionTicketUrl: "/universer-api/user/session-ticket",
+        authzUrl: "/universer-api/authz",
+      },
+    });
+    const abort = () => engine.dispose();
+    signal.addEventListener("abort", abort, { once: true });
+    try {
+      await engine.load();
       signal.throwIfAborted();
-      const engine = new BindingEngine({ unitId, collaborationClientConfig });
-      signal.addEventListener("abort", () => engine.dispose(), { once: true });
-      try { await engine.load(); signal.throwIfAborted(); return engine; }
-      catch (e) { engine.dispose(); throw e; }      // release partial engines
-    },
-    onError: (message) => console.error(message),
-  });
+      return engine;
+    } catch (error) {
+      engine.dispose();
+      throw error;
+    } finally {
+      signal.removeEventListener("abort", abort);
+    }
+  },
+  onError: (error) => console.error(error),
 });
 
-iframe.srcdoc = createHtmlViewDocument({ template: parseHtmlView(html), runtime, connectionId });
-document.body.append(iframe);
+await view.ready;
 ```
 
-`collaborationClientConfig` holds the Server SDK URLs (`socketService:
-BrowserCollaborationSocketService` from `@univerjs-pro/collaboration-client-ui`, `snapshotServerUrl`,
-`collabSubmitChangesetUrl`, `collabWebSocketUrl`, `wsSessionTicketUrl`, `authzUrl`), usually under
-`/universer-api` through a same-origin proxy. Your app must establish the user session before
-loading. The host caches one engine per Unit and disposes owned engines when the port closes.
+Size `container` in the host application and retain `view`. Your app must establish the user session
+before loading; pass a custom `createUniver` factory to `BindingEngine` when wiring licenses or
+extra Sheet plugins.
 
-When leaving, wait for the handshake and `await host.flush()`; on failure keep the page open and let
-the user retry. `host.hasPendingChanges()` with the collaboration status drives navigation prompts.
-`host.dispose()` releases connections and never saves implicitly. Read the installed package's
-README and `docs/` for the exact host surface, including readiness and pending-change tracking.
+- **Save and continue:** `await view.flush()` submits control drafts and waits for server
+  acknowledgement.
+- **Leave safely:** `await view.prepareToLeave()` pauses editing and saves; call `view.resume()` if
+  navigation is canceled. On save failure, keep the page open and let the user retry.
+- **Track state:** `view.subscribe((state) => ...)` exposes `phase`, `inspecting`, `pending`
+  (`drafts`, `writes`, `confirmation`), and per-Unit `sources`.
+- **Inspect bindings:** `view.inspect.open({ loadMetadata? })` / `view.inspect.close()` toggles the
+  built-in binding Inspector panel and overlays.
+- **Cleanup:** `view.dispose()` releases connections, owned Engines, and the SDK root without
+  implicit saving.
 
 ## Security boundary
 
 | Layer | Mechanism |
 | --- | --- |
-| Isolation | iframe `sandbox="allow-scripts"` without same-origin: no access to host DOM, cookies, credentials or Univer instances |
-| Network | CSP limits external origins to `policy.allowedOrigins`; this grants no workbook access |
+| Isolation | iframe `sandbox="allow-scripts"` without same-origin: no access to host DOM, cookies, credentials, or Univer instances |
+| Network | CSP limits external origins to `policy.allowedOrigins` (and media elements to `policy.mediaSources`); neither grants workbook access |
 | Credentials | Never enter the iframe; the page cannot replace collaboration config or issue arbitrary commands |
 
 - Declared references are not an access list. Page JavaScript can request Units it never declared,
   so authorize every Unit twice: in `loadEngine` on the host and in the Server SDK on every read
   and write.
-- Known gap: the page can navigate itself, so CSP is not an offline or exfiltration guarantee. Treat
-  AI-generated or user-authored HTML as untrusted, and keep `allowedOrigins` minimal and exact.
-- Never loosen the sandbox to fix a load error. Check IDs, cell types, session, routes and CSP console errors.
+- Treat AI-generated or user-authored HTML as untrusted, and keep `allowedOrigins` and
+  `mediaSources` minimal and exact.
+- Never loosen the sandbox to fix a load error. Check IDs, cell types, session, routes, and CSP
+  console errors.
 
-## Charts
+## Charts and limits
 
-Draw charts with inline SVG or canvas fed by `subscribeRange`. External scripts and requests are
-blocked by the page CSP unless their origin is in `allowedOrigins`; whether a given CDN chart
-library loads has not been verified, so test it or bundle the library into the page.
+Draw charts with inline SVG or canvas fed by `data-univer-range-subscribe` + `subscribeRangeById`.
+External scripts and requests are blocked by the page CSP unless their origin is in `allowedOrigins`;
+bundle chart libraries or verify CDN access under your CSP.
 
 - Coordinates are fixed: references do not follow row or column inserts and deletes. No named ranges.
-- Writes are scalar: no formulas, no clearing. Read-then-write is not atomic across collaborators.
-- No `select multiple`; only the input types listed above. No row insertion API at `rc`.
+- Writes are scalar: no formulas, no clearing (`null` is rejected). Read-then-write is not atomic
+  across collaborators.
+- No `select multiple`; only the input types listed above.
 - One engine per Unit per host; each Sheet UI editor needs its own JS environment.
-- Needs a bundler (Vite) for the page runtime; there is no plain-script or CDN build.
-- Labs scope: APIs and docs move quickly. Do not copy API shapes from memory.
-
-## Newer builds
-
-Builds tagged `dev` add a one-call `renderHtmlView` host
-(`/render`), `*ById` subscriptions with `data-univer-cell-subscribe` and `data-univer-range-subscribe`
-attributes, `insertRowsWithValues`, and a built-in binding Inspector. They are not in the `rc` tag.
-Do not use them unless the installed package's README lists them; if a feature you need is missing,
-say so and write it against the lower-level API above.
+- Current binding packages cover Sheet only.
 
 ## AI-generated views
 
@@ -224,8 +220,9 @@ server-side.
 
 ## Reference
 
-The installed packages are the whole reference: each ships a `README.md` and a `docs/` directory
-(architecture, page API, host wiring). Read them from `node_modules` after install. Their links
-point at a source repository that is not available to you; do not look for it or for example code
-there. Build the backend from the Server SDK examples ([server-sdk.md](server-sdk.md)): it needs
-real authentication and authorization, not a fixed user or an always-allow permission query.
+- Open-source repository and runnable example: [`dream-num/univerkit`](https://github.com/dream-num/univerkit)
+  (`examples/html-data-binding-basic`).
+- Installed packages: each ships `README.md` and `docs/` (`render.md`, `integration.md`,
+  `javascript-api.md`, `binding-inspection.md`) inside `node_modules`.
+- Build the backend from the Server SDK examples ([server-sdk.md](server-sdk.md)): it needs real
+  authentication and authorization, not a fixed user or an always-allow permission query.

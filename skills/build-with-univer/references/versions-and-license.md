@@ -50,22 +50,24 @@ declared by the package that needs them: `@univerjs/icons`, `@univerjs-pro/cli-a
 `@univerjs-pro/exchange-node-binding`, `@univerjs-pro/uexcli`.
 
 `@univerjs/preset-*` packages are in the `@univerjs/*` group even when they pull in Pro packages.
-`@univerjs-labs/*` is not in any group: it has its own versions and accepts Univer peers through a
-`^1.0.0-0` range.
+`@univerkit/*` (open-source components from `dream-num/univerkit`) is not in any group above: each
+component has its own versions (pin all three HTML data-binding packages to one exact release) and
+declares its supported Univer `peerDependencies` range.
 
-## Binding SDK registry
+## UniverKit (`@univerkit/*`) registry
 
-`@univerjs-labs/*` is served from the Univer insider registry, not npmjs. Add one line to the
-project's `.npmrc`:
+Stable releases of `@univerkit/*` publish to public npmjs; pre-release (`rc`) builds are served from
+the Univer insider registry until promoted. Check npmjs first, and if the tag you need returns 404
+there, add one line to the project's `.npmrc`:
 
 ```ini
-@univerjs-labs:registry=https://insider-npm-registry.univer.work/
+@univerkit:registry=https://insider-npm-registry.univer.work/
 ```
 
-Reads are anonymous, and the registry also serves public npm metadata, so no other scope needs
-redirecting. Use `latest` when the package has one, otherwise `rc`. Do not use `dev` builds in an
-application. The registry
-publishes an agent-readable guide at `https://insider-npm-registry.univer.work/llms.txt`.
+Reads are anonymous, and the insider registry proxies public npm metadata, so no other scope needs
+redirecting. Use `latest` when published, otherwise `rc`. Do not use `dev` or `insiders` builds in
+an application. The insider registry publishes an agent-readable guide at
+`https://insider-npm-registry.univer.work/llms.txt`.
 
 ## Node and tooling
 

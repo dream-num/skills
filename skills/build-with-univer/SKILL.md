@@ -18,7 +18,7 @@ quickly and older material is widely mis-remembered.
 | Real-time multi-user editing with your own auth and storage | Server SDK + Web SDK client | `@univerjs-pro/collaboration-*` | [references/server-sdk.md](references/server-sdk.md), `quick-start` example |
 | Server-side Office import/export (xlsx, docx, pptx) | Server SDK | `@univerjs-pro/exchange-node` | [references/server-sdk.md](references/server-sdk.md), `exchange` example |
 | Your own CLI or tool that lets agents read and edit Office content | AI SDK | `@univer-cli/*` | [references/ai-sdk.md](references/ai-sdk.md), `01-content-operations` example |
-| A plain HTML/CSS/JS page showing or editing live Sheet cells | Binding SDK | `@univerjs-labs/*` | [references/binding-sdk.md](references/binding-sdk.md) (installed packages' docs) |
+| A plain HTML/CSS/JS page showing or editing live Sheet cells | Binding SDK | `@univerkit/*` | [references/binding-sdk.md](references/binding-sdk.md), `dream-num/univerkit` |
 
 Real products often combine them. A collaborative editor is Web SDK in the browser plus Server SDK
 behind it. An HTML dashboard over shared data is Binding SDK on top of a Server SDK backend.
@@ -55,7 +55,7 @@ processing, Server SDK for collaboration/storage or Office import/export, and AI
 3. Pick versions at build time, not from memory: check the project's lockfile, then npm dist-tags.
    Keep every package in one release group on the same exact version. See
    [references/versions-and-license.md](references/versions-and-license.md), which also covers the
-   `@univerjs-labs` registry and license wiring.
+   `@univerkit` registry and license wiring.
 4. Copy an example's wiring rather than recombining packages from scratch. Then replace its demo
    shortcuts (fixed user, always-allow authorization, in-memory storage) with real ones.
 5. Verify in proportion to the change: build, run, and for collaboration open two independent
