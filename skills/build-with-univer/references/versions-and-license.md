@@ -80,25 +80,24 @@ add `allowBuilds: { protobufjs: true }` to `pnpm-workspace.yaml`; in npm approve
 
 ## License
 
-A license is optional while building.
+One Univer License bundle (`license.txt` and `licenseKey.txt`) covers Web SDK, Collaboration SDK,
+and Exchange. Start building and verifying immediately without waiting for commercial keys:
+open-source Sheets and Docs run normally, while Pro features and Server SDK run on the Free tier
+for evaluation (watermarks or Free-tier quotas apply). Add the license once available.
 
-- Everything runs without one. Open-source Sheets and Docs behave normally.
-- Pro surfaces (Slides, Boards, Bases, PDFs, advanced Sheets features) show watermarks or restrict
-  some operations. Print and image export APIs can return `false`; Pro-gated writes in the AI SDK
-  are rejected before any mutation is produced.
-- The Server SDK packages do not check licenses. Licensing happens in the client and in headless
-  runtimes.
-- Do not stop to ask for a key, do not remove Pro features to avoid the watermark, and do not
-  quote restriction numbers from memory. Build with no key and add one when it exists.
+Configure file contents (from environment variables at build or startup) at each runtime you deploy:
 
-Wiring, once a key is available:
+- **Web SDK (plugin mode):** register `UniverLicensePlugin` from `@univerjs-pro/license` first,
+  passing the `license.txt` content. Expose browser build-time env vars explicitly (in Vite,
+  `VITE_`-prefixed or mapped with `define`).
+- **Web SDK (preset mode):** pass the `license.txt` content in the preset `license` option.
+- **Server SDK (Collaboration SDK and Exchange):** pass `license` (`license.txt`) and `licenseKey`
+  (`licenseKey.txt`) to `UniverCollabService` / `configureExchange`, or set `UNIVER_LICENSE` and
+  `UNIVER_LICENSE_KEY` in the runtime process environment.
+- **AI SDK headless runtime:** pass the `license.txt` content to `createStandardHeadlessUniverFactory`.
 
-- **Plugin mode:** register `UniverLicensePlugin` from `@univerjs-pro/license` first, before any
-  other plugin.
-- **Preset mode:** pass `license` in the preset options.
-- **Headless AI SDK runtime:** pass `license` to `createStandardHeadlessUniverFactory`; an empty
-  string means unlicensed.
-- Pass the license content, not a file path. Read it from an environment variable at build or
-  startup, never commit it. Browser bundles only see variables the bundler exposes (in Vite,
-  `VITE_`-prefixed or mapped with `define`; see [server-sdk.md](server-sdk.md)); an unexposed
-  variable is silently empty and the app runs unlicensed.
+Check the current setup guide, enforcement rules, and quotas directly in the docs:
+
+- Overall setup: `https://docs.univer.ai/server/license.md`
+- Collaboration limits (connections, domains, nodes, Unit types): `https://docs.univer.ai/server/collaboration/license.md`
+- Exchange export quotas: `https://docs.univer.ai/server/import-export/license.md`
