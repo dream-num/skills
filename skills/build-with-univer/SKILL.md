@@ -16,7 +16,7 @@ quickly and older material is widely mis-remembered.
 | An embedded spreadsheet, document, or slide editor in a web app | Web SDK | `@univerjs/*`, `@univerjs-pro/*` | [references/web-sdk.md](references/web-sdk.md) |
 | Generate or modify Sheet or Doc data, or calculate formulas in Node.js | Headless Web SDK | `@univerjs/*` without editor UI | [references/web-sdk.md](references/web-sdk.md#headless-in-node) |
 | Real-time multi-user editing with your own auth and storage | Server SDK + Web SDK client | `@univerjs-pro/collaboration-*` | [references/server-sdk.md](references/server-sdk.md), `quick-start` example |
-| Server-side Office import/export (xlsx, docx, pptx) | Server SDK | `@univerjs-pro/exchange-node` | [references/server-sdk.md](references/server-sdk.md), `exchange` example |
+| Server-side Office import/export (xlsx, docx, pptx, pdf) | Server SDK | `@univerjs-pro/exchange-node`, `@univerjs-pro/collaboration-exchange-service` | [references/server-sdk.md](references/server-sdk.md) |
 | Your own CLI or tool that lets agents read and edit Office content | AI SDK | `@univer-cli/*` | [references/ai-sdk.md](references/ai-sdk.md), `01-content-operations` example |
 | A plain HTML/CSS/JS page showing or editing live Sheet cells | Binding SDK | `@univerkit/*` | [references/binding-sdk.md](references/binding-sdk.md), `dream-num/univerkit` |
 
@@ -72,7 +72,7 @@ processing, Server SDK for collaboration/storage or Office import/export, and AI
 - `https://docs.univer.ai/llms.txt` is the index; `llms-full.txt` is the full bundle.
 - Every docs page has a Markdown twin: append `.md` to the URL.
 - Section indexes: `/guides/llms.txt` (Web SDK), `/server/llms.txt`, `/ai/llms.txt`, `/reference/llms.txt`.
-- `https://docs.univer.ai/server/architecture.md` is the canonical page for choosing entry points.
+- `https://docs.univer.ai/server.md` is the canonical overview and architecture page for Server SDK entry points.
 
 ## Topics beyond the first build
 
