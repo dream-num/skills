@@ -46,7 +46,7 @@ These scopes must share one exact version inside an application:
 
 Independently versioned packages follow their own versions; take them from the dependency range
 declared by the package that needs them: `@univerjs/icons`, `@univerjs-pro/cli-assets`,
-`@univerjs-pro/doc-typst-native-binding`, `@univerjs-pro/engine-formula-rust-binding`,
+`@univerjs-pro/engine-formula-rust-binding`,
 `@univerjs-pro/exchange-node-binding`, `@univerjs-pro/uexcli`.
 
 `@univerjs/preset-*` packages are in the `@univerjs/*` group even when they pull in Pro packages.
