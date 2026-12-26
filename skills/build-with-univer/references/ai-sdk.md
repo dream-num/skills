@@ -31,7 +31,6 @@ if the default arguments and help fit your product. Per-package APIs: the README
 | Bind and prepare Facade code | `@univer-cli/content-execution` | none |
 | Offline Facade API search | `@univer-cli/api-reference` | `api-reference-command` |
 | SVG to Slide Facade code | `@univer-cli/svg-facade` | `svg-facade-command` |
-| Typst bundle to Doc Facade code | `@univer-cli/doc-typst-facade` | `doc-typst-facade-command` |
 | Unit PNG | `@univer-cli/unit-screenshot` | `unit-screenshot-command` |
 | Unit to PDF (browser Render Page) | `@univer-cli/unit-pdf-printer` | none |
 | Slide layout lint | `@univer-cli/unit-layout-lint` | `unit-layout-lint-command` |
@@ -128,7 +127,6 @@ any mutation is produced. Pass content, not a path, from an environment variable
 | `03-visual-inspection` | Screenshot, Render Page, Layout Lint |
 | `04-worktree` | Agent edits in a Worktree, human review: Ready, Merge, Reopen, Discard. Review UI components live in the example's `src/web`, not in a package |
 | `slide-gen-cli` | Agent-authored Slides from SVG, resource library, review, PPTX export |
-| `doc-gen` | Doc from a Typst bundle, compiled and visually verified (no Server needed) |
 
 Read `01` to `04` in order; each adds one topic to the previous. Run inside an example directory:
 
